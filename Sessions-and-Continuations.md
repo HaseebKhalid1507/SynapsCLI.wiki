@@ -91,11 +91,9 @@ When context grows large, compact to summarize and continue in a fresh session:
 ```toml
 compaction = true                      # Enable / disable compaction
 compaction_model = claude-sonnet-4-6   # Model used to write the summary
-compaction_thinking = medium           # Thinking level for summarization
-compaction_threshold = 5000            # Token count that triggers auto-compact
 ```
 
-> Auto-compact fires when `compaction = true` and the session exceeds `compaction_threshold` tokens.
+> Auto-compact fires when `compaction = true` and the session exceeds the model's context limit.
 
 ---
 

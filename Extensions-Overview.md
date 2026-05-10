@@ -127,13 +127,27 @@ SYNAPS_DISABLE_PROJECT_PLUGINS=1 synaps
 
 ## Available Permissions
 
-| Permission | Grants Access To |
-|---|---|
-| `tools.intercept` | `before_tool_call`, `after_tool_call` hooks |
-| `privacy.llm_content` | Message content; `before_message`, `on_message_complete`, `on_compaction` hooks |
-| `session.lifecycle` | `on_session_start`, `on_session_end` hooks |
-| `tools.register` | Registering custom tools during initialization |
-| `providers.register` | Registering provider metadata _(routing not yet wired)_ |
+### Active
+
+| Permission | Wire Format | Grants Access To |
+|---|---|---|
+| `ToolsIntercept` | `tools.intercept` | `before_tool_call`, `after_tool_call` hooks |
+| `LlmContent` | `privacy.llm_content` | Message content; `before_message`, `on_message_complete`, `on_compaction` hooks |
+| `SessionLifecycle` | `session.lifecycle` | `on_session_start`, `on_session_end` hooks |
+| `ToolsRegister` | `tools.register` | Registering custom tools during initialization |
+| `ProvidersRegister` | `providers.register` | Registering provider metadata _(routing not yet wired)_ |
+| `MemoryRead` | `memory.read` | Read from local memory store via `memory.query` |
+| `MemoryWrite` | `memory.write` | Append to local memory store via `memory.append` |
+| `ConfigWrite` | `config.write` | Read/write plugin-namespaced config |
+| `ConfigSubscribe` | `config.subscribe` | Subscribe to hot-reload notifications for plugin config |
+| `AudioInput` | `audio.input` | Capture audio from input devices |
+| `AudioOutput` | `audio.output` | Produce audio through output devices |
+
+### Reserved (Cannot Use Yet)
+
+| Permission | Wire Format | Reserved For |
+|---|---|---|
+| `ToolsOverride` | `tools.override` | Replacing or wrapping built-in tool implementations |
 
 ---
 

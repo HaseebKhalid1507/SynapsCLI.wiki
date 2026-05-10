@@ -55,7 +55,7 @@ You: Write a Docker Compose file for our stack: Postgres, Redis, the API server,
 Combine with the event bus for autonomous monitoring:
 ```bash
 # Alert triggers agent
-synaps send '{"type":"user_message","content":"ALERT: API response time >2s. Investigate."}'
+synaps send "ALERT: API response time >2s. Investigate." --source monitoring --severity high
 ```
 
 ---
@@ -92,16 +92,17 @@ Set up autonomous agents that trigger on events:
 # ~/.synaps-cli/watcher/code-checker/config.toml
 [agent]
 trigger = "watch"
-[watch]
+[trigger]
 paths = ["./src"]
 patterns = ["*.rs"]
+debounce_secs = 3
 ```
 Agent runs `cargo check` and reports issues whenever source files change.
 
 **Scheduled Agent:**
 ```bash
 # Cron-triggered health check
-0 */4 * * * synaps send '{"type":"user_message","content":"Run full test suite and report failures"}'
+0 */4 * * * synaps send "Run full test suite and report failures"
 ```
 
 ### CI Integration
@@ -166,7 +167,7 @@ ws.send(JSON.stringify({type: 'prompt', id: '1', message: 'Hello'}));
 ### IDE Plugin
 Use `synaps send` to push context from your editor into a running session:
 ```bash
-synaps send "{\"type\":\"user_message\",\"content\":\"Review this file: $(cat current_file.rs)\"}"
+synaps send "Review this file: $(cat current_file.rs)"
 ```
 
 ---
@@ -181,3 +182,4 @@ synaps send "{\"type\":\"user_message\",\"content\":\"Review this file: $(cat cu
 | **Security-conscious orgs** | Local-first, no telemetry, extension permissions |
 | **DevOps engineers** | Event bus, cron integration, autonomous agents |
 | **Researchers** | Session persistence, compaction, chain bookmarks |
+marks |

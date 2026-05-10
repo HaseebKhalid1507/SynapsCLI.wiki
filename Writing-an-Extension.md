@@ -197,7 +197,7 @@ Every `hook.handle` request **must** receive a response. Unanswered requests tim
 | `continue` | All hooks | `{"action": "continue"}` |
 | `block` | `before_tool_call` | `{"action": "block", "reason": "Dangerous command"}` |
 | `confirm` | `before_tool_call` | `{"action": "confirm"}` — prompts user for approval |
-| `modify` | `before_tool_call` | `{"action": "modify", "modified_input": {"command": "ls -la --color=never"}}` |
+| `modify` | `before_tool_call` | `{"action": "modify", "input": {"command": "ls -la --color=never"}}` |
 | `inject` | `before_message` | `{"action": "inject", "content": "Current time: 2026-01-01T00:00:00Z"}` |
 
 ---

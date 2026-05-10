@@ -124,7 +124,7 @@ Sessions are stored as JSONL at `~/.synaps-cli/sessions/`.
 Delete a single session:
 
 ```bash
-rm ~/.synaps-cli/sessions/<session-id>.jsonl
+rm ~/.synaps-cli/sessions/<session-id>.json
 ```
 
 Purge all sessions:

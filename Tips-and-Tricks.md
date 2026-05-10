@@ -58,7 +58,7 @@ The status bar shows live context usage. When it fills:
 | Start a fresh `synaps` session | Clean break, no carryover needed |
 | `/chain my-project` then compact | Long-running project that will need multiple compactions |
 
-See [[Sessions and Continuations]] for full compaction config (`compaction_threshold`, `compaction_keep_recent`, etc.).
+See [[Sessions and Continuations]] for compaction details.
 
 ---
 

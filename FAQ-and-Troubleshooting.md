@@ -99,10 +99,10 @@ Then switch to it:
 
 ### Where are sessions stored?
 
-`~/.synaps-cli/sessions/*.jsonl` — one JSONL file per session. Files are human-readable and can be processed with standard tools:
+`~/.synaps-cli/sessions/*.json` — one JSON file per session. Files are human-readable and can be processed with standard tools:
 
 ```bash
-jq '.' ~/.synaps-cli/sessions/<session-id>.jsonl
+jq '.' ~/.synaps-cli/sessions/<session-id>.json
 ```
 
 ---

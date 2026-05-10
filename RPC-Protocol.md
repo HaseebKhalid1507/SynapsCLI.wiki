@@ -56,7 +56,7 @@ Each command carries a caller-assigned `id` (string or number) used to correlate
 ### Example — sending a prompt
 
 ```json
-{"type":"prompt","id":"req-1","message":"Summarize this file","attachments":["./notes.txt"]}
+{"type":"prompt","id":"req-1","message":"Summarize this file","attachments":[{"path":"/abs/path/notes.txt","name":"notes.txt","mime":"text/plain"}]}
 ```
 
 ---
@@ -70,8 +70,8 @@ The child emits a stream of events during and between turns. Command replies are
 | `ready` | `session_id`, `model`, `protocol_version` | Startup handshake (see above) |
 | `message_update` | `event` | Streaming text delta during generation |
 | `subagent_start` | `subagent_id`, `agent_name`, `task_preview` | Subagent spawned |
-| `subagent_update` | `subagent_id`, `status` | Subagent progress update |
-| `subagent_done` | `subagent_id`, `result_preview`, `duration_secs` | Subagent finished |
+| `subagent_update` | `subagent_id`, `agent_name`, `status` | Subagent progress update |
+| `subagent_done` | `subagent_id`, `agent_name`, `result_preview`, `duration_secs` | Subagent finished |
 | `agent_end` | `usage` | Turn complete; includes token and cost usage |
 | `response` | `id`, `command`, ... | Direct reply to a command |
 | `error` | `id?`, `message` | Protocol or runtime error |
@@ -79,15 +79,15 @@ The child emits a stream of events during and between turns. Command replies are
 ### Example — streaming turn
 
 ```
-{"type":"message_update","event":{"delta":"Here is "}}
-{"type":"message_update","event":{"delta":"the summary."}}
-{"type":"agent_end","usage":{"input_tokens":412,"output_tokens":38,"cost_usd":0.0021}}
+{"type":"message_update","event":{"type":"text_delta","delta":"Here is "}}
+{"type":"message_update","event":{"type":"text_delta","delta":"the summary."}}
+{"type":"agent_end","usage":{"input_tokens":412,"output_tokens":38,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}
 ```
 
 ### Example — command response
 
 ```json
-{"type":"response","id":"req-1","command":"get_session_stats","stats":{"total_tokens":1840,"cost_usd":0.0094}}
+{"type":"response","id":"req-1","command":"get_session_stats","input_tokens":1200,"output_tokens":640,"cost":0.0094,"message_count":12,"model":"claude-opus-4-5","session_id":"<uuid>"}
 ```
 
 ---

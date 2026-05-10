@@ -8,19 +8,25 @@ Extensions declare required permissions in their manifest. SynapsCLI validates t
 
 ### Active Permissions
 
-| Permission | Allows |
-|---|---|
-| `tools.intercept` | Subscribe to `before_tool_call` and `after_tool_call` |
-| `privacy.llm_content` | Subscribe to `before_message`, `on_message_complete`, `on_compaction`; receive message content |
-| `session.lifecycle` | Subscribe to `on_session_start` and `on_session_end` |
-| `tools.register` | Register extension-provided tools during initialization |
-| `providers.register` | Register provider metadata (routing not wired yet) |
+| Permission | Wire Format | Allows |
+|---|---|---|
+| `ToolsIntercept` | `tools.intercept` | Subscribe to `before_tool_call` and `after_tool_call` |
+| `LlmContent` | `privacy.llm_content` | Subscribe to `before_message`, `on_message_complete`, `on_compaction`; receive message content |
+| `SessionLifecycle` | `session.lifecycle` | Subscribe to `on_session_start` and `on_session_end` |
+| `ToolsRegister` | `tools.register` | Register extension-provided tools during initialization |
+| `ProvidersRegister` | `providers.register` | Register provider metadata (routing not wired yet) |
+| `MemoryRead` | `memory.read` | Read from local memory store via `memory.query` |
+| `MemoryWrite` | `memory.write` | Append to local memory store via `memory.append` |
+| `ConfigWrite` | `config.write` | Read/write plugin-namespaced config |
+| `ConfigSubscribe` | `config.subscribe` | Subscribe to hot-reload notifications for plugin config |
+| `AudioInput` | `audio.input` | Capture audio from input devices |
+| `AudioOutput` | `audio.output` | Produce audio through output devices |
 
 ### Reserved Permissions (Cannot Use Yet)
 
-| Permission | Reserved For |
-|---|---|
-| `tools.override` | Replacing or wrapping built-in tool implementations |
+| Permission | Wire Format | Reserved For |
+|---|---|---|
+| `ToolsOverride` | `tools.override` | Replacing or wrapping built-in tool implementations |
 
 Declaring a reserved permission fails validation immediately.
 
@@ -72,7 +78,7 @@ In TUI: prompts the user. In headless/non-interactive: blocks the call.
 ### `modify` (before_tool_call only)
 Replace the tool input:
 ```json
-{"action": "modify", "modified_input": {"command": "ls -la --color=never"}}
+{"action": "modify", "input": {"command": "ls -la --color=never"}}
 ```
 First modifier wins (stops the handler chain).
 
@@ -109,11 +115,15 @@ The `hook.handle` request delivers:
 
 | Hook | Populated Fields |
 |------|-----------------|
-| `after_tool_call` | `tool_output` — execution result |
+| `after_tool_call` | `tool_output` — execution result, truncated to 32 KB (`MAX_HOOK_OUTPUT = 32 * 1024`) |
 | `before_message` | `message` — user message content |
 | `on_message_complete` | `message` — assistant text; `data` includes `content_block_count`, `has_tool_use` |
 | `on_compaction` | `message` — summary text; `data` includes `old_session_id`, `new_session_id`, `message_count`, `source` |
 | `on_session_end` | `transcript` — full conversation |
+
+### `tool_runtime_name`
+
+Every hook event includes a `tool_runtime_name` field alongside `tool_name`. `tool_name` is the API-safe name (sanitized for the LLM); `tool_runtime_name` is the original name as registered by the runtime, before any API sanitization. Extension manifests use runtime names in `tool` filter fields.
 
 ## Best Practices
 

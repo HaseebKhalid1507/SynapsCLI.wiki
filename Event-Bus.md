@@ -15,7 +15,7 @@ SynapsCLI exposes an inbox that external processes can write to. When a running 
 Use `synaps send` to push an event into the running session:
 
 ```bash
-synaps send '{"type":"user_message","content":"The deploy failed — check the logs"}'
+synaps send "The deploy failed — check the logs"
 ```
 
 This is equivalent to a user typing the message, but triggered programmatically.
@@ -27,7 +27,7 @@ This is equivalent to a user typing the message, but triggered programmatically.
 | Scenario | How |
 |----------|-----|
 | **Monitoring alert** | Alertmanager webhook → script → `synaps send` |
-| **Scheduled check** | Cron job → `synaps send '{"type":"user_message","content":"run daily health check"}'` |
+| **Scheduled check** | Cron job → `synaps send "run daily health check"` |
 | **CI/CD trigger** | GitHub Action → `synaps send` on failure |
 | **Inter-agent communication** | One agent's output → another agent's inbox |
 | **IDE integration** | Editor plugin → `synaps send` with file context |
@@ -50,13 +50,13 @@ The inbox is per-session. Events are processed in order. If no session is runnin
 
 ## Event Format
 
-Events are JSON objects with a `type` discriminant:
+`synaps send` takes plain text as the message, with optional flags to add metadata:
 
-```json
-{
-  "type": "user_message",
-  "content": "Your message here"
-}
+```bash
+synaps send "Your message here"
+synaps send "ALERT: disk full" --source monitoring --severity high
+synaps send "Deploy complete" --channel ops --broadcast
+synaps send "Check this file" --content-type text --session my-session
 ```
 
 The event bus is intentionally simple — it injects messages as if a user typed them. The running agent then decides how to respond.
@@ -70,13 +70,13 @@ The event bus is intentionally simple — it injects messages as if a user typed
 ```bash
 #!/bin/bash
 # webhook-handler.sh — called by your monitoring system
-synaps send "{\"type\":\"user_message\",\"content\":\"ALERT: $1\"}"
+synaps send "ALERT: $1" --source uptime-kuma --severity high
 ```
 
 ### With Cron
 
 ```cron
-0 9 * * * synaps send '{"type":"user_message","content":"Good morning. Check email and summarize."}'
+0 9 * * * synaps send "Good morning. Check email and summarize."
 ```
 
 ### With systemd Timers
@@ -84,7 +84,7 @@ synaps send "{\"type\":\"user_message\",\"content\":\"ALERT: $1\"}"
 ```ini
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/synaps send '{"type":"user_message","content":"run scheduled maintenance check"}'
+ExecStart=/usr/bin/synaps send "run scheduled maintenance check"
 ```
 
 ---
