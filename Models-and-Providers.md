@@ -65,6 +65,9 @@ All non-Anthropic providers go through a unified translation layer that normaliz
 | SiliconFlow | `siliconflow` | `SILICONFLOW_API_KEY` | `siliconflow/Qwen/Qwen3-8B` |
 | Together AI | `together` | `TOGETHER_API_KEY` | `together/meta-llama/Llama-3.3-70B-Instruct-Turbo` |
 | Chutes | `chutes` | `CHUTES_API_KEY` | See provider registry |
+| Codestral (Mistral) | `codestral` | `CODESTRAL_API_KEY` | `codestral/codestral-latest` |
+| Perplexity | `perplexity` | `PERPLEXITY_API_KEY`, `PPLX_API_KEY` | `perplexity/llama-3.1-sonar-large-128k-online` |
+| OVHcloud | `ovhcloud` | `OVH_AI_ENDPOINTS_ACCESS_TOKEN` | `ovhcloud/Meta-Llama-3.3-70B-Instruct` |
 | Local (Ollama, etc.) | `local` | — | `local/llama3` |
 
 ### Configuring Provider Keys

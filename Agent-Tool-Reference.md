@@ -42,15 +42,16 @@ Execute a shell command via `bash -c`.
 | Parameter | Type | Required | Default | Constraints |
 |-----------|------|----------|---------|-------------|
 | `command` | string | ✓ | — | Any valid bash command |
-| `timeout` | integer | | 30 | 1–300 seconds |
+| `timeout` | integer | | 30 | Default: 30 seconds; no maximum |
 
 **Behavior:**
 - Runs `bash -c "<command>"` in the working directory
 - stdout and stderr are combined
 - ANSI escape codes stripped from output
 - Output truncated at `max_tool_output` (default ~30 KB) — truncated output ends with `[output truncated at N]`
-- Process killed (SIGKILL) on timeout — returns whatever output was captured before the kill
-- Non-zero exit codes are reported in the output
+- Streaming output to the TUI is capped at **16,384 bytes**
+- Process killed (SIGKILL) on timeout — non-zero exit codes return an **error** (not just output)
+- `sudo` password prompts are intercepted — the user is prompted securely in the TUI and the password is never shown to the model; passwords appearing in output are replaced with `[redacted]`
 - Process is always cleaned up on drop
 
 **Common patterns:**
@@ -86,6 +87,7 @@ Read a file's contents with line numbers.
 - UTF-8 validated — binary files return an error; use `bash` + `xxd` instead
 - `~` resolves to the home directory
 - Paginate large files with `offset` + `limit`
+- When the file is longer than `limit`, output ends with `... (N more lines)` indicating the number of remaining lines
 
 **Output format:**
 ```
@@ -119,6 +121,7 @@ Create or completely overwrite a file.
 - Creates parent directories if they don't exist
 - Returns: `"Wrote N lines (M bytes) to <path>"`
 - Overwrites existing files completely — use [`edit`](#edit) for surgical changes
+- If the target file already exists, its permissions are read and re-applied to the new file (preserves executable bits)
 
 ---
 
@@ -219,6 +222,7 @@ Find files by name using glob patterns.
 - Recursive from `path`
 - Auto-excludes: `.git/`, `node_modules/`, `target/`
 - 10-second timeout
+- Output is **not** truncated — all matching paths are returned (unlike `grep`, which caps output at 50 KB)
 - `pattern` is a **glob**, not a regex — use `*`, `?`, `[abc]`
 
 ---
@@ -346,7 +350,7 @@ Dispatch a one-shot subagent. **Blocks until complete.**
 
 *† Exactly one of `agent` or `system_prompt` is required.
 
-**Behavior:** Blocks until the subagent finishes or the timeout is reached. Returns the subagent's final output as a string.
+**Behavior:** Blocks until the subagent finishes or the timeout is reached. On timeout, returns **partial results** (not an error) — whatever output was collected up to that point. Subagent runs are logged to `~/.synaps-cli/logs/subagents/`.
 
 > For fire-and-forget or parallel tasks, use [`subagent_start`](#subagent_start).
 

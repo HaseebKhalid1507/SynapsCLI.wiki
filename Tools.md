@@ -13,13 +13,14 @@ Execute shell commands via `bash -c`.
 | Parameter | Type | Required | Default | Notes |
 |-----------|------|:--------:|---------|-------|
 | `command` | string | ✓ | — | Shell command to execute |
-| `timeout` | integer | | `30` | Seconds; max 300 |
+| `timeout` | integer | | `30` | Seconds (default: 30 seconds; no maximum) |
 
 **Behavior:**
 - stdout and stderr are combined into a single stream
 - ANSI escape codes are stripped from output
-- Output is truncated at **30 KB**
-- Process is killed (SIGKILL) when `timeout` is exceeded
+- Output is truncated at **30 KB**; streaming output to the TUI is capped at **16,384 bytes**
+- Process is killed (SIGKILL) when `timeout` is exceeded; a non-zero exit code returns an error (not just output)
+- `sudo` password prompts are intercepted — the user is prompted securely in the TUI and the password is never shown to the model; passwords appearing in output are replaced with `[redacted]`
 
 ---
 
@@ -36,6 +37,7 @@ Read file contents with line numbers.
 **Behavior:**
 - Output is UTF-8 validated
 - Binary files return an error with a suggestion to use `bash` + `xxd`
+- When the file is longer than `limit`, output ends with `... (N more lines)` indicating the number of remaining lines
 
 ---
 
@@ -52,6 +54,7 @@ Create or overwrite a file with the provided content.
 - Uses an atomic write (temp file + rename) to prevent partial writes
 - Creates parent directories as needed
 - Returns a line count and byte count on success
+- If the target file already exists, its permissions are read and re-applied to the new file (preserves executable bits)
 
 ---
 
@@ -101,6 +104,7 @@ Glob-based file and directory discovery.
 **Behavior:**
 - Same exclusions as `grep` (`.git`, `node_modules`, `target`)
 - 10-second timeout
+- Output is **not** truncated — all matching paths are returned (unlike `grep`, which caps output at 50 KB)
 
 ---
 
@@ -130,6 +134,8 @@ Dispatch a specialist AI agent. Blocks until the subagent completes.
 - Either `agent` **or** `system_prompt` is required — not both
 - The subagent inherits the parent's tool set **minus** `subagent`, `connect_mcp_server`, and `load_skill`
 - **Not available to subagents** — recursion is not supported
+- On timeout, the subagent returns its **partial results** (not an error) — whatever output was collected up to that point
+- Subagent runs are logged to `~/.synaps-cli/logs/subagents/`
 
 ---
 
