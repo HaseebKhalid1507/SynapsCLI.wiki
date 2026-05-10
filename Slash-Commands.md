@@ -9,11 +9,14 @@ Slash commands are the primary control interface inside a SynapsCLI TUI session.
 | Command | Description |
 |---|---|
 | `/clear` | Clear the current conversation display |
-| `/compact` | Summarize conversation history and start a new session with that summary as context |
-| `/chain [name]` | Create or update a named chain bookmark for session continuity |
+| `/compact [instructions]` | Summarize conversation history and start a new session with that summary as context; optional custom instructions for the compaction summary |
+| `/chain [subcommand]` | Show compaction chain history, or manage named chain bookmarks with subcommands |
+| `/chain name <name>` | Create or update a named chain bookmark |
+| `/chain list` | List all named chains (alias: `/chain ls`) |
+| `/chain unname <name>` | Delete a named chain bookmark (alias: `/chain rm <name>`) |
 | `/model [id]` | Switch the active model immediately |
 | `/models` | Open the interactive model picker |
-| `/system [prompt\|file]` | View or set the system prompt |
+| `/system [prompt]` | View or set the system prompt (literal string only at runtime; file loading is startup-only) |
 | `/thinking [level]` | Set thinking depth: `low` `medium` `high` `xhigh` `adaptive` |
 | `/sessions` | List recent sessions |
 | `/resume` | Resume a previous session |
@@ -21,14 +24,28 @@ Slash commands are the primary control interface inside a SynapsCLI TUI session.
 | `/theme [name]` | Switch UI theme |
 | `/settings` | Open the settings modal |
 | `/plugins` | Open the plugin management modal |
-| `/extensions` | List loaded extensions |
+| `/plugins reload` | Force-reload all plugins without restarting |
+| `/extensions` | Extension diagnostics — health, config, trust, audit, memory (use subcommands) |
+| `/extensions status` | Show extension health/diagnostics (alias for bare `/extensions`) |
+| `/extensions config [id]` | Show extension config diagnostics |
+| `/extensions trust list` | List trust states for all extensions |
+| `/extensions trust enable <id>` | Enable an extension |
+| `/extensions trust disable <id> [reason]` | Disable an extension |
+| `/extensions audit [N]` | Show last N audit log entries |
+| `/extensions memory namespaces` | List memory namespaces |
+| `/extensions memory recent <ns> [N]` | Show recent memory records in a namespace |
 | `/status` | Show account usage and token counts |
 | `/ping` | Parallel latency check across all configured providers |
 | `/keybinds` | Show active keybindings |
-| `/sidecar` | Toggle the sidecar panel |
+| `/sidecar` | Toggle the sidecar panel (alias: `/sidecar toggle`) |
+| `/sidecar status` | Show sidecar subsystem status |
+| `/sidecar <plugin-id> toggle` | Toggle a specific plugin's sidecar panel |
+| `/sidecar <plugin-id> status` | Show a specific plugin's sidecar status |
 | `/gamba` | 🎰 |
 | `/quit` or `/exit` | Exit SynapsCLI |
 | `/help` | Show available commands |
+| `/help find [query]` | Searchable help lightbox |
+| `/help <topic>` | Show a specific help topic |
 
 ---
 
@@ -68,14 +85,22 @@ Controls reasoning depth for models that support extended thinking.
 
 ### `/compact`
 
-Summarizes the full conversation and opens a fresh session with the summary injected as context. If a `/chain` bookmark exists for this session, it auto-advances to the new session ID.
+Summarizes the full conversation and opens a fresh session with the summary injected as context. An optional `instructions` argument customises the compaction summary. If a `/chain` bookmark exists for this session, it auto-advances to the new session ID.
+
+```
+/compact
+/compact Focus on the architectural decisions we made
+```
 
 ### `/chain`
 
-Assigns a stable name that persists across compaction boundaries.
+With no arguments, shows the compaction chain history for the current session. Use subcommands to manage named chain bookmarks that persist across compaction boundaries.
 
 ```
-/chain my-project    # Create or update bookmark named "my-project"
+/chain                        # Show compaction chain history
+/chain name my-project        # Create or update bookmark named "my-project"
+/chain list                   # List all named chains (alias: ls)
+/chain unname my-project      # Delete a named chain bookmark (alias: rm)
 ```
 
 Resume from the CLI with:
@@ -102,9 +127,10 @@ synaps --continue my-project
 
 ```
 /system                               # View the current system prompt
-/system You are a Rust expert         # Set an inline system prompt
-/system ./prompts/rust-expert.md      # Load a system prompt from a file
+/system You are a Rust expert         # Set an inline system prompt (literal string)
 ```
+
+> **Note:** At runtime `/system` only accepts a literal string — it does **not** load files. To load a system prompt from a file, pass it at startup: `synaps -s ./prompts/rust-expert.md`.
 
 ### `/settings`
 

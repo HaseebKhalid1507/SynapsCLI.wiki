@@ -45,15 +45,17 @@ With `SYNAPS_PROFILE=work` set, SynapsCLI reads from `~/.synaps-cli/work/config`
 model = claude-sonnet-4-6
 thinking = high
 theme = neon-rain
-context_window = 200k
 agent_name = MyAgent
 
 # Compaction
-compaction = true
 compaction_model = claude-sonnet-4-6
-compaction_thinking = low
-compaction_threshold = 150000
-compaction_keep_recent = 10
+
+# Tool limits
+bash_timeout = 30
+bash_max_timeout = 300
+subagent_timeout = 300
+api_retries = 3
+max_tool_output = 30000
 
 # Provider keys
 provider.groq = gsk_...
@@ -72,26 +74,45 @@ Lines beginning with `#` are comments and are ignored.
 
 ### Core
 
-| Key | Values | Description |
-|---|---|---|
-| `model` | e.g. `claude-sonnet-4-6`, `claude-opus-4-7` | Default model for new sessions |
-| `thinking` | `low` `medium` `high` `xhigh` `adaptive` | Extended thinking intensity |
-| `theme` | theme name string | UI color theme |
-| `context_window` | `200k`, `1m` | Maximum context size; `1m` requires a Claude model with extended thinking enabled |
-| `agent_name` | any string | Display name shown in the TUI header |
-| `favorite_models` | comma-separated model IDs | Models pinned to the top of the model picker |
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `model` | e.g. `claude-sonnet-4-6`, `claude-opus-4-7` | — | Default model for new sessions |
+| `thinking` | `low` `medium` `high` `xhigh` `adaptive` | None (model default) | Extended thinking intensity |
+| `theme` | theme name string | — | UI color theme |
+| `context_window` | `200k`, `1m`, or integer | None (model default) | Maximum context size; `1m` requires a Claude model with extended thinking enabled |
+| `agent_name` | any string | — | Display name shown in the TUI header |
+| `favorite_models` | comma-separated model IDs | — | Models pinned to the top of the model picker |
 
 ### Compaction
 
 Compaction automatically summarizes old context when the conversation approaches the token limit.
 
-| Key | Values | Description |
-|---|---|---|
-| `compaction` | `true` / `false` | Enable or disable auto-compaction |
-| `compaction_model` | model ID | Model used to generate compaction summaries |
-| `compaction_thinking` | `low` `medium` `high` `xhigh` `adaptive` | Thinking level used during compaction |
-| `compaction_threshold` | integer (tokens) | Token count that triggers compaction |
-| `compaction_keep_recent` | integer (messages) | Number of most-recent messages to preserve verbatim after compaction |
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `compaction_model` | model ID | claude-sonnet-4-6 | Model used to generate compaction summaries |
+
+### Tool Limits
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `bash_timeout` | integer (seconds) | 30 | Default bash command timeout |
+| `bash_max_timeout` | integer (seconds) | 300 | Maximum allowed bash timeout |
+| `subagent_timeout` | integer (seconds) | 300 | Seconds before a subagent is cancelled |
+| `api_retries` | integer | 3 | Retries on transient API errors |
+| `max_tool_output` | integer (bytes) | 30000 | Max bytes captured from tool output |
+
+### Shell Sessions
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `shell.max_sessions` | integer | 5 | Max concurrent shell sessions |
+| `shell.idle_timeout` | integer (seconds) | 600 | Shell session idle timeout |
+| `shell.readiness_timeout_ms` | integer (ms) | 300 | Shell readiness wait |
+| `shell.max_readiness_timeout_ms` | integer (ms) | 10000 | Max shell readiness wait |
+| `shell.default_rows` | integer | 24 | Default PTY rows |
+| `shell.default_cols` | integer | 80 | Default PTY columns |
+| `shell.readiness_strategy` | `timeout` `prompt` `hybrid` | hybrid | Strategy for detecting shell readiness |
+| `shell.max_output` | integer (bytes) | 30000 | Max shell output bytes captured |
 
 ### Providers
 
@@ -99,9 +120,19 @@ Compaction automatically summarizes old context when the conversation approaches
 provider.groq     = gsk_...
 provider.cerebras = csk_...
 provider.openai   = sk-...
+provider.local.url = http://localhost:11434/v1
 ```
 
-The key suffix must match the provider's identifier used in model strings. As an alternative to storing keys here, set the corresponding environment variable (e.g. `GROQ_API_KEY`). Environment variables take precedence over config file values.
+The `provider.` prefix is stripped and the remainder becomes the key in the provider map. For example, `provider.local.url` stores the value under the key `local.url`. As an alternative to storing keys here, set the corresponding environment variable (e.g. `GROQ_API_KEY`). Environment variables take precedence over config file values.
+
+### Server
+
+| Key | Values | Default | Description |
+|---|---|---|---|
+| `server.token` | string | Auto-generated | Pre-shared auth token for WebSocket clients |
+| `server.allowed_origins` | comma-sep URLs | — | CORS origins |
+| `server.auto_approve_confirms` | `true` / `false` | false | Skip tool confirmations (headless/agent mode) |
+| `server.max_message_size` | integer (bytes) | Derived from context_window | Max inbound WebSocket message bytes |
 
 ### Keybinds
 

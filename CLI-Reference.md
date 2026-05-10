@@ -46,9 +46,24 @@ synaps --no-extensions                    # Disable all plugins
 Headless mode with full engine support.
 
 ```bash
-synaps chat                       # Interactive headless session
-echo "explain monads" | synaps chat  # Piped input
+synaps chat                                          # Interactive headless session
+echo "explain monads" | synaps chat                  # Piped input
+synaps chat --continue                               # Resume last session
+synaps chat --continue my-project                    # Resume named session
+synaps chat --system "You are a security auditor"    # Inline system prompt
+synaps chat --system ./prompts/auditor.md            # System prompt from file
+synaps chat --agent deploy-bot                       # Load named agent prompt
+synaps chat --profile work                           # Use named profile
+synaps chat --no-extensions                          # Disable all extensions
 ```
+
+| Flag | Short | Description |
+|------|-------|-------------|
+| `--continue [NAME_OR_ID]` | `-c` | Resume a previous session |
+| `--system <PROMPT_OR_FILE>` | `-s` | System prompt: inline string or path to a `.md` file |
+| `--agent <NAME>` | `-a` | Load a named agent prompt from `~/.synaps-cli/agents/` |
+| `--profile <PROFILE>` | — | Use a named profile |
+| `--no-extensions` | — | Disable all extensions for this session |
 
 Supports MCP, extensions, skills, sessions, compaction, and the event bus. Everything except the TUI.
 
@@ -56,11 +71,29 @@ Supports MCP, extensions, skills, sessions, compaction, and the event bus. Every
 
 ### `synaps server`
 
-WebSocket API server for external integrations.
+WebSocket API server for external integrations. Defaults to `127.0.0.1:3145`.
 
 ```bash
-synaps server   # Start on default port
+synaps server                                        # Start on default host/port
+synaps server --port 8080                            # Custom port
+synaps server --host 0.0.0.0 --port 3145            # Bind to all interfaces
+synaps server --token mySecret                       # Override config token
+synaps server --token ""                             # Disable authentication
+synaps server --allowed-origins "https://app.example.com,https://dash.example.com"
+synaps server --auto-approve-confirms                # Skip tool confirmations
+synaps server --system "You are a support agent"     # System prompt
+synaps server --continue my-project                  # Resume a session
 ```
+
+| Flag | Short | Default | Description |
+|------|-------|---------|-------------|
+| `--port <PORT>` | — | `3145` | Port to listen on |
+| `--host <HOST>` | — | `127.0.0.1` | Host/interface to bind |
+| `--token <STRING>` | — | *(from config)* | Override auth token; pass `""` to disable auth |
+| `--auto-approve-confirms` | — | — | Skip tool confirmation prompts |
+| `--allowed-origins <STRING>` | — | — | Comma-separated list of allowed CORS origins |
+| `--system <PROMPT_OR_FILE>` | `-s` | — | System prompt: inline string or path to a `.md` file |
+| `--continue [NAME_OR_ID]` | — | — | Resume a previous session |
 
 Enforces token authentication (auto-generated or configured), origin validation, and message size caps.
 
@@ -71,8 +104,14 @@ Enforces token authentication (auto-generated or configured), origin validation,
 Headless autonomous worker managed by the watcher.
 
 ```bash
-synaps agent   # Run as managed agent
+synaps agent --config ./agents/monitor/agent.toml
+synaps agent --config ./agents/deploy-bot/agent.toml --trigger-context "manual start"
 ```
+
+| Flag | Description |
+|------|-------------|
+| `--config <PATH>` | *(required)* Path to the agent's `agent.toml` config file |
+| `--trigger-context <STRING>` | Reason string passed to the agent at startup (default: `"manual start"`) |
 
 > Not typically invoked directly. The watcher spawns and supervises these processes.
 
@@ -83,12 +122,34 @@ synaps agent   # Run as managed agent
 Agent supervisor daemon.
 
 ```bash
-synaps watcher                  # Start the supervisor
-synaps watcher status           # Show agent states
-synaps watcher deploy <name>    # Start or restart a named agent
-synaps watcher stop <name>      # Stop a named agent
-synaps watcher logs <name>      # View agent logs
+synaps watcher run                           # Start the watcher daemon (foreground)
+synaps watcher init my-agent                 # Initialize a new agent directory
+synaps watcher list                          # List all configured agents
+synaps watcher once my-agent                 # Run an agent once and exit
+synaps watcher status                        # Show all agent states
+synaps watcher status my-agent               # Show detailed single-agent view
+synaps watcher logs my-agent                 # View agent logs
+synaps watcher logs my-agent --follow        # Follow (tail) agent logs live
+synaps watcher logs my-agent --session 3     # Logs for a specific session number
+synaps watcher logs my-agent --last 50       # Show last N log lines
 ```
+
+| Subcommand | Description |
+|------------|-------------|
+| `run` | Start the watcher daemon in the foreground |
+| `init <name>` | Initialize a new agent directory scaffold |
+| `list` | List all configured agents and their current state |
+| `once <name>` | Run a named agent once and exit (no restart) |
+| `status [name]` | Show all agent states; pass a name for a detailed single-agent view |
+| `logs <name>` | View agent logs |
+
+**`logs` flags:**
+
+| Flag | Short | Description |
+|------|-------|-------------|
+| `--follow` | `-f` | Follow (tail) logs live |
+| `--session <N>` | — | Show logs for a specific session number |
+| `--last <N>` | — | Show last N log lines |
 
 ---
 
@@ -97,8 +158,21 @@ synaps watcher logs <name>      # View agent logs
 Line-delimited JSON-RPC server on stdin/stdout.
 
 ```bash
-synaps rpc   # Start RPC mode
+synaps rpc                                        # Start RPC mode
+synaps rpc --model claude-3-5-sonnet              # Use a specific model
+synaps rpc --profile work                         # Use named profile
+synaps rpc --system "You are a triage bot"        # System prompt
+synaps rpc --continue last-incident               # Resume a session
+synaps rpc --no-extensions                        # Disable all extensions
 ```
+
+| Flag | Short | Description |
+|------|-------|-------------|
+| `--model <MODEL>` | `-m` | Model to use for this session |
+| `--profile <PROFILE>` | — | Use a named profile |
+| `--system <PROMPT_OR_FILE>` | — | System prompt: inline string or path to a `.md` file |
+| `--continue [NAME_OR_ID]` | — | Resume a previous session |
+| `--no-extensions` | — | Disable all extensions for this session |
 
 Protocol version 1. Designed for bridge integrations such as Slack and Discord bots.
 
@@ -128,10 +202,25 @@ synaps status   # Print current usage stats
 
 ### `synaps send`
 
-Push an event into a running session's inbox.
+Push a plain-text message into a running session's inbox.
+
+```
+synaps send <MESSAGE> [OPTIONS]
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--source <STRING>` | `"cli"` | Label the event source |
+| `--severity <STRING>` | `"medium"` | Event severity (`low`, `medium`, `high`, `critical`) |
+| `--channel <CHANNEL>` | — | Target a specific channel |
+| `--content-type <STRING>` | `"message"` | Content type tag |
+| `--session <SESSION>` | — | Deliver to a specific session |
+| `--broadcast` | — | Send to all active sessions |
 
 ```bash
-synaps send '{"type":"user_message","content":"check the logs"}'
+synaps send "the website is down" --source uptime-kuma --severity high
+synaps send "run daily health check"
+synaps send "deploy failed" --broadcast
 ```
 
 Used by external systems — monitoring, cron jobs, webhooks — to trigger agent behavior programmatically.

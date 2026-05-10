@@ -19,9 +19,9 @@ thinking = high
 | Key | Values | Default | Description |
 |-----|--------|---------|-------------|
 | `model` | Any model ID | claude-sonnet-4-6 | Default model |
-| `thinking` | low/medium/high/xhigh/adaptive | adaptive | Thinking level |
+| `thinking` | low/medium/high/xhigh/adaptive | None (model default) | Thinking level |
 | `theme` | Theme name | default | TUI theme |
-| `context_window` | 200k/1m | 200k | Max context window |
+| `context_window` | 200k/1m/integer | None (model default) | Max context window |
 | `agent_name` | String | — | Display name in TUI header |
 | `favorite_models` | Comma-sep model IDs | — | Pinned in model picker |
 
@@ -29,11 +29,30 @@ thinking = high
 
 | Key | Values | Default | Description |
 |-----|--------|---------|-------------|
-| `compaction` | true/false | false | Enable auto-compaction |
-| `compaction_model` | Model ID | claude-sonnet-4-6 | Model for summaries |
-| `compaction_thinking` | low/med/high | medium | Thinking during compaction |
-| `compaction_threshold` | Integer | 5000 | Token threshold |
-| `compaction_keep_recent` | Integer | 4 | Messages preserved |
+| `compaction_model` | Model ID | claude-sonnet-4-6 | Model used for /compact summaries |
+
+### Tool Limits
+
+| Key | Values | Default | Description |
+|-----|--------|---------|-------------|
+| `bash_timeout` | Integer (seconds) | 30 | Default bash command timeout |
+| `bash_max_timeout` | Integer (seconds) | 300 | Maximum allowed bash timeout |
+| `subagent_timeout` | Integer (seconds) | 300 | Seconds before a subagent is cancelled |
+| `api_retries` | Integer | 3 | Retries on transient API errors |
+| `max_tool_output` | Integer (bytes) | 30000 | Max bytes captured from tool output |
+
+### Shell Sessions
+
+| Key | Values | Default | Description |
+|-----|--------|---------|-------------|
+| `shell.max_sessions` | Integer | 5 | Max concurrent shell sessions |
+| `shell.idle_timeout` | Integer (seconds) | 600 | Shell session idle timeout |
+| `shell.readiness_timeout_ms` | Integer (ms) | 300 | Shell readiness wait |
+| `shell.max_readiness_timeout_ms` | Integer (ms) | 10000 | Max shell readiness wait |
+| `shell.default_rows` | Integer | 24 | Default PTY rows |
+| `shell.default_cols` | Integer | 80 | Default PTY columns |
+| `shell.readiness_strategy` | timeout/prompt/hybrid | hybrid | Strategy for detecting shell readiness |
+| `shell.max_output` | Integer (bytes) | 30000 | Max shell output bytes captured |
 
 ### Providers
 
@@ -46,8 +65,9 @@ thinking = high
 | `provider.google` | API key | — |
 | `provider.together` | API key | — |
 | `provider.fireworks` | API key | — |
-| `provider.local` | — | (use provider.local.url) |
 | `provider.local.url` | URL | `http://localhost:11434/v1` |
+
+The `provider.` prefix is stripped and the remainder is used as the key in the provider map. For example, `provider.local.url` stores the value under the key `local.url`.
 
 ### Server
 
@@ -55,7 +75,8 @@ thinking = high
 |-----|--------|---------|-------------|
 | `server.token` | String | Auto-generated | Auth token |
 | `server.allowed_origins` | Comma-sep URLs | — | CORS origins |
-| `server.auto_approve` | true/false | false | Skip tool confirmations |
+| `server.auto_approve_confirms` | true/false | false | Skip tool confirmations |
+| `server.max_message_size` | Integer (bytes) | Derived from context_window | Max WebSocket message bytes |
 
 ### Keybinds
 

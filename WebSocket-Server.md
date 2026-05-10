@@ -8,7 +8,7 @@ SynapsCLI's WebSocket server mode exposes the agent as a persistent API, enablin
 synaps server
 ```
 
-The server binds to a configured port and emits a `ready` event to each client on successful connection.
+The server binds to `127.0.0.1` (loopback only) on port `3145` by default. On each new connection the server sends a `system` message such as `"client connected (N total)"` — there is no `ready` event.
 
 ---
 
@@ -22,7 +22,7 @@ An auth token is auto-generated at boot if one is not configured. All clients mu
 
 | Method | Example |
 |--------|---------|
-| Query parameter | `ws://host:port?token=YOUR_TOKEN` |
+| Query parameter | `ws://127.0.0.1:3145/ws?token=YOUR_TOKEN` |
 | HTTP header | `Authorization: Bearer YOUR_TOKEN` |
 
 To pin a token across restarts, set it in config:
@@ -50,7 +50,7 @@ Inbound frames are capped to prevent memory exhaustion from oversized payloads. 
 Skip tool-call confirmation prompts for trusted integrations:
 
 ```
-server.auto_approve = true
+server.auto_approve_confirms = true
 ```
 
 > **Warning:** Only enable this for integrations where you control all message input.
@@ -60,10 +60,10 @@ server.auto_approve = true
 ## Connecting
 
 ```javascript
-const ws = new WebSocket('ws://localhost:PORT?token=YOUR_TOKEN');
+const ws = new WebSocket('ws://127.0.0.1:3145/ws?token=YOUR_TOKEN');
 
 ws.onopen = () => {
-  // Server immediately sends a `ready` event with session info
+  // Server sends a `system` message: "client connected (N total)"
 };
 
 ws.onmessage = (event) => {
@@ -76,33 +76,43 @@ ws.onmessage = (event) => {
 
 ## Protocol
 
-The WebSocket protocol is structurally identical to the [RPC Protocol](RPC-Protocol) — the same JSON message shapes are used. The transport differs: frames are sent over WebSocket rather than stdio.
+All messages are JSON objects with a `"type"` discriminant field. The WebSocket and RPC transports use **different protocols** — do not assume the shapes are identical.
+
+A health check endpoint is also available over plain HTTP:
+
+```
+GET /health   →  200 "ok"
+```
+
+### Messages — Client → Server
+
+| Type | Fields | Description |
+|------|--------|-------------|
+| `message` | `content` (string) | Send user text to the conversation |
+| `command` | `name` (string), `args` (string) | Execute a slash command |
+| `cancel` | — | Cancel the current streaming response |
+| `status` | — | Request current session stats |
+| `history` | — | Request full message history (useful for late-joining clients) |
 
 ### Events — Server → Client
 
-| Type | Description |
-|------|-------------|
-| `ready` | Connection established; includes session ID and model |
-| `message_update` | Streaming text delta |
-| `subagent_start` | Subagent spawned |
-| `subagent_update` | Subagent progress update |
-| `subagent_done` | Subagent finished; includes result preview and duration |
-| `agent_end` | Turn complete; includes usage stats |
-| `error` | Protocol or runtime error |
+| Type | Fields | Description |
+|------|--------|-------------|
+| `thinking` | `content` | Thinking content delta (streamed incrementally) |
+| `text` | `content` | Assistant text delta (streamed incrementally) |
+| `tool_use_start` | `tool_name` | A tool invocation is starting; JSON args will follow as deltas |
+| `tool_use_delta` | *(bare string)* | Streaming chunk of the tool's JSON arguments |
+| `tool_use` | `tool_name`, `tool_id`, `input` | Complete tool use block (JSON args finished) |
+| `tool_result` | `tool_id`, `result` | Tool execution result |
+| `tool_result_delta` | `tool_id`, `delta` | Streaming chunk of a tool result |
+| `usage` | `input_tokens`, `output_tokens` | Token usage update for the turn |
+| `done` | — | Turn complete; streaming has ended |
+| `error` | `message` | Error message |
+| `system` | `message` | System notification (e.g. `"client connected (2 total)"`) |
+| `history` | `messages` (array of `HistoryEntry`) | Full conversation history, in response to a `history` request |
+| `status` | `model`, `thinking`, `streaming`, `session_id`, `total_input_tokens`, `total_output_tokens`, `session_cost`, `connected_clients` | Session stats, in response to a `status` request |
 
-### Commands — Client → Server
-
-| Type | Description |
-|------|-------------|
-| `prompt` | Send a user message |
-| `compact` | Compress conversation history |
-| `new_session` | Start a fresh session |
-| `abort` | Cancel an in-flight stream |
-| `set_model` | Switch the active model |
-| `get_messages` | Retrieve full message history |
-| `get_session_stats` | Retrieve token and cost info |
-
-See [RPC Protocol](RPC-Protocol) for full field-level documentation of each message type.
+> **Note:** There is no `ready` event. The first message you receive after connecting is a `system` notification confirming the connection.
 
 ---
 
@@ -111,10 +121,22 @@ See [RPC Protocol](RPC-Protocol) for full field-level documentation of each mess
 All server options live in `~/.synaps-cli/config`:
 
 ```
-server.token           = my-secret-token
-server.allowed_origins = http://localhost:3000,https://myapp.com
-server.auto_approve    = true
+server.token                  = my-secret-token
+server.allowed_origins        = http://localhost:3000,https://myapp.com
+server.auto_approve_confirms  = true
 ```
+
+These options can also be supplied as CLI flags at startup:
+
+| Flag | Description |
+|------|-------------|
+| `--port` | Port to listen on (default: `3145`) |
+| `--host` | Host address to bind (default: `127.0.0.1`) |
+| `--token` | Auth token (overrides config; empty string disables auth) |
+| `--auto-approve-confirms` | Skip confirmation prompts |
+| `--allowed-origins` | Comma-separated list of permitted origins |
+| `--system` | Override system prompt |
+| `--continue` | Continue an existing session |
 
 ---
 

@@ -75,12 +75,28 @@ synaps agent
 Supervisor daemon for managing headless agents. Communicates with agents over a Unix socket.
 
 ```bash
-synaps watcher                      # Start the watcher daemon
-synaps watcher status               # Show all agent statuses
-synaps watcher deploy <agent>       # Deploy a named agent
-synaps watcher stop <agent>         # Stop a running agent
-synaps watcher logs <agent>         # Tail agent logs
+synaps watcher run                           # Start the watcher daemon (foreground)
+synaps watcher init my-agent                 # Initialize a new agent directory
+synaps watcher list                          # List all configured agents
+synaps watcher once my-agent                 # Run an agent once and exit
+synaps watcher status                        # Show all agent states
+synaps watcher status my-agent               # Detailed view for a single agent
+synaps watcher logs my-agent                 # View agent logs
+synaps watcher logs my-agent --follow        # Follow (tail) agent logs live
+synaps watcher logs my-agent --session 3     # Logs for a specific session number
+synaps watcher logs my-agent --last 50       # Show last N log lines
 ```
+
+**Subcommands:**
+
+| Subcommand | Description |
+|------------|-------------|
+| `run` | Start the watcher daemon in the foreground |
+| `init <name>` | Initialize a new agent directory scaffold |
+| `list` | List all configured agents and their current state |
+| `once <name>` | Run a named agent once and exit (no restart) |
+| `status [name]` | Show all agent states; pass a name for a detailed single-agent view |
+| `logs <name>` | View agent logs (`--follow`/`-f`, `--session <N>`, `--last <N>`) |
 
 **Per-agent limits:**
 
@@ -132,10 +148,12 @@ synaps rpc
 
 ## Send Mode
 
-Pushes a single event into a running session's inbox. Used by external systems to trigger agent behavior without holding a persistent connection.
+Pushes a plain-text message into a running session's inbox. Used by external systems to trigger agent behavior without holding a persistent connection.
 
 ```bash
-synaps send '{"type":"user_message","content":"hello"}'
+synaps send "the website is down" --source uptime-kuma --severity high
+synaps send "run daily health check"
+synaps send "deploy failed" --broadcast
 ```
 
 ---

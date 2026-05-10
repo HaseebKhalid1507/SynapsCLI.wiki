@@ -1,6 +1,6 @@
 # Themes
 
-SynapsCLI ships with 18 built-in themes and supports fully custom user-defined themes via TOML files.
+SynapsCLI ships with 18 built-in themes and supports fully custom user-defined themes.
 
 ---
 
@@ -58,25 +58,35 @@ theme = neon-rain
 
 Place your theme file in:
 ```
-~/.synaps-cli/themes/my-theme.toml
+~/.synaps-cli/themes/my-theme
 ```
 
-Then reference it by filename (without extension) anywhere you would use a built-in theme name:
-```toml
+The filename is used as-is — there is **no automatic extension appending**. Reference it in config exactly as the file is named:
+```
 theme = my-theme
 ```
 
+If your file is named `my-theme.toml`, you must reference it as `theme = my-theme.toml`.
+
 ### Format
 
-Theme files are TOML key-value pairs mapping ~30 color fields to terminal color names or hex values. Unknown keys are silently ignored; missing keys fall back to `default` theme values.
+Theme files use the same `key = value` line format as the main config file (not TOML). Each line maps a color field name to a terminal color name or hex value. Unknown keys are silently ignored; missing keys fall back to `default` theme values.
 
-```toml
-# ~/.synaps-cli/themes/my-theme.toml
+```
+# ~/.synaps-cli/themes/my-theme
 
 # Colors accept standard terminal color names or hex strings
-background = "#1a1b26"
-foreground = "#c0caf5"
-accent     = "#7aa2f7"
+bg           = "#1a1b26"
+border       = "#3b4261"
+border_active = "#7aa2f7"
+muted        = "#565f89"
+user_color   = "#c0caf5"
+user_bg      = "#1a1b26"
+claude_label = "#9ece6a"
+claude_text  = "#c0caf5"
+code_fg      = "#c0caf5"
+code_bg      = "#16161e"
+heading_color = "#7aa2f7"
 # ... additional color fields
 ```
 
