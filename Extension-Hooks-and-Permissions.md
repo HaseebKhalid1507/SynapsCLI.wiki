@@ -1,0 +1,124 @@
+# Extension Hooks and Permissions
+
+Complete reference for the extension hook system and permission model.
+
+## Permission Model
+
+Extensions declare required permissions in their manifest. SynapsCLI validates these before spawning.
+
+### Active Permissions
+
+| Permission | Allows |
+|---|---|
+| `tools.intercept` | Subscribe to `before_tool_call` and `after_tool_call` |
+| `privacy.llm_content` | Subscribe to `before_message`, `on_message_complete`, `on_compaction`; receive message content |
+| `session.lifecycle` | Subscribe to `on_session_start` and `on_session_end` |
+| `tools.register` | Register extension-provided tools during initialization |
+| `providers.register` | Register provider metadata (routing not wired yet) |
+
+### Reserved Permissions (Cannot Use Yet)
+
+| Permission | Reserved For |
+|---|---|
+| `tools.override` | Replacing or wrapping built-in tool implementations |
+
+Declaring a reserved permission fails validation immediately.
+
+## Hook Catalog
+
+| Hook | Permission | Tool Filter | Allowed Actions |
+|------|-----------|-------------|-----------------|
+| `before_tool_call` | `tools.intercept` | ✓ | continue, block, confirm, modify |
+| `after_tool_call` | `tools.intercept` | ✓ | continue |
+| `before_message` | `privacy.llm_content` | ✗ | continue, inject |
+| `on_message_complete` | `privacy.llm_content` | ✗ | continue |
+| `on_compaction` | `privacy.llm_content` | ✗ | continue |
+| `on_session_start` | `session.lifecycle` | ✗ | continue |
+| `on_session_end` | `session.lifecycle` | ✗ | continue |
+
+## Hook Subscription in Manifest
+
+All tool calls:
+```json
+{ "hook": "before_tool_call" }
+```
+
+Specific tool only:
+```json
+{ "hook": "before_tool_call", "tool": "bash" }
+```
+
+The `tool` filter is only supported on `before_tool_call` and `after_tool_call`.
+
+## Response Actions
+
+### `continue`
+Let the event proceed normally. Works on all hooks.
+
+### `block` (before_tool_call only)
+Prevent the tool from executing:
+```json
+{"action": "block", "reason": "Command contains rm -rf /"}
+```
+The reason is surfaced to the AI.
+
+### `confirm` (before_tool_call only)
+Require user approval:
+```json
+{"action": "confirm", "message": "This will delete files. Proceed?"}
+```
+In TUI: prompts the user. In headless/non-interactive: blocks the call.
+
+### `modify` (before_tool_call only)
+Replace the tool input:
+```json
+{"action": "modify", "modified_input": {"command": "ls -la --color=never"}}
+```
+First modifier wins (stops the handler chain).
+
+### `inject` (before_message only)
+Prepend context before the message reaches the LLM:
+```json
+{"action": "inject", "content": "Current git branch: main\nTime: 2026-05-10T13:00:00Z"}
+```
+Multiple extensions can inject — all content is accumulated.
+
+## Handler Chain Behavior
+
+- `block`, `confirm`, and `modify` **stop the chain** — no further extensions are called
+- Extensions fire in registration order (plugin load order)
+- Put security policy extensions earlier in load order
+- `continue` and `inject` do NOT stop the chain
+
+## Hook Event Params
+
+The `hook.handle` request delivers:
+```json
+{
+  "kind": "before_tool_call",
+  "tool_name": "bash",
+  "tool_runtime_name": "bash",
+  "tool_input": {"command": "rm -rf /tmp/test"},
+  "tool_output": null,
+  "message": null,
+  "session_id": "uuid",
+  "transcript": null,
+  "data": null
+}
+```
+
+| Hook | Populated Fields |
+|------|-----------------|
+| `after_tool_call` | `tool_output` — execution result |
+| `before_message` | `message` — user message content |
+| `on_message_complete` | `message` — assistant text; `data` includes `content_block_count`, `has_tool_use` |
+| `on_compaction` | `message` — summary text; `data` includes `old_session_id`, `new_session_id`, `message_count`, `source` |
+| `on_session_end` | `transcript` — full conversation |
+
+## Best Practices
+
+1. **Minimum permissions** — only request what you need
+2. **Fast responses** — slow extensions add latency to every operation
+3. **Fail gracefully** — the runtime fails open on crash/timeout
+4. **Security first** — put policy extensions before modifier extensions in load order
+5. **Log to stderr** — stdout is protocol-only
