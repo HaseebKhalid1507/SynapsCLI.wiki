@@ -10,7 +10,7 @@ Power-user techniques for getting 10× productivity out of SynapsCLI.
 - [Speed Techniques](#speed-techniques)
 - [Multi-Agent Patterns](#multi-agent-patterns)
 - [Session Management](#session-management)
-- [Extension Power Moves](#extension-power-moves)
+- [Plugin & Extension Power Moves](#plugin--extension-power-moves)
 - [Terminal Tricks](#terminal-tricks)
 - [Prompt Engineering](#prompt-engineering)
 - [Integration Ideas](#integration-ideas)
@@ -202,7 +202,7 @@ Each profile has its own API keys, default model, theme, and session store. No c
 
 ---
 
-## Extension Power Moves
+## Plugin & Extension Power Moves
 
 ### Context Injection
 
@@ -230,7 +230,7 @@ This runs transparently — the AI never knows a check happened unless the call 
 
 ### Custom Tools
 
-Register domain-specific tools via the `tools.register` permission in your extension manifest. The AI can then call them natively as part of its tool loop:
+Register domain-specific tools via the `tools.register` permission declared in your plugin's `extension:{}` block in `plugin.json`. The AI can then call them natively as part of its tool loop:
 
 | Example Tool | What It Does |
 |---|---|

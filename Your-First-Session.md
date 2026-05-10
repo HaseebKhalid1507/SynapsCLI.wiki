@@ -156,5 +156,5 @@ Understanding the loop helps you write better prompts:
 - [[Configuration]] — customize providers, themes, and defaults
 - [[Models and Providers]] — explore all supported models
 - [[Named Agents]] — build and use specialist AI workers
-- [[Extensions Overview]] — add custom tools and plugins
+- [[Extensions Overview]] — add hook processes (extensions) and learn the plugin system
 - [[Slash Commands]] — full slash command reference

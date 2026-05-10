@@ -15,7 +15,7 @@ Whether you're running a one-shot prompt, supervising a fleet of autonomous suba
 | **Single binary** | One `synaps` executable — copy it anywhere and run |
 | **Providers** | 17 supported providers (OpenAI, Anthropic, Gemini, Ollama, and more) |
 | **Models** | 55+ models available out of the box |
-| **Extensions** | Load custom tools and hooks from local or remote extension bundles |
+| **Plugins & Extensions** | Load plugins that provide skills, commands, keybinds, and hook processes (extensions) from local directories |
 | **Multi-agent** | Named agents, spawnable subagents, and a supervisor watcher mode |
 | **Sessions** | Persistent, resumable conversation sessions with full history |
 | **Themes** | Built-in terminal themes with full color and layout control |
@@ -43,7 +43,8 @@ Whether you're running a one-shot prompt, supervising a fleet of autonomous suba
 - [[Subagents]]
 - [[Watcher (Supervisor)]]
 
-### Extensions
+### Plugins & Extensions
+- [[Plugins]]
 - [[Extensions Overview]]
 - [[Writing an Extension]]
 - [[Extension Hooks and Permissions]]
@@ -88,7 +89,7 @@ Whether you're running a one-shot prompt, supervising a fleet of autonomous suba
 | Run my first prompt | [[Your First Session]] |
 | Switch models or providers | [[Models and Providers]] |
 | Resume a past conversation | [[Sessions and Continuations]] |
-| Add custom tools | [[Extensions Overview]] |
+| Add plugins or custom hooks | [[Extensions Overview]] |
 | Spawn and coordinate agents | [[Subagents]] |
 | Integrate via WebSocket | [[WebSocket Server]] |
 | Understand costs | [[Cost and Pricing]] |

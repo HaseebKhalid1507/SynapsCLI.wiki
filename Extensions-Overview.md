@@ -19,7 +19,7 @@ Extensions are external processes that hook into SynapsCLI's runtime to observe,
 ## How They Work
 
 1. SynapsCLI scans plugin directories on startup.
-2. Valid extensions — those containing `.synaps-plugin/plugin.json` — are spawned as subprocesses.
+2. Valid plugins — those containing `.synaps-plugin/plugin.json` — are loaded. For each plugin whose manifest includes an `extension:{}` block, the runtime spawns that extension as a subprocess.
 3. Communication happens over stdio using **JSON-RPC 2.0** (LSP-style framing).
 4. Extensions declare which hooks they want via their manifest.
 5. When a hook fires, the runtime calls the extension and waits for a response.
@@ -44,13 +44,14 @@ Extensions are external processes that hook into SynapsCLI's runtime to observe,
 ```
 
 - **Project-local plugins override user plugins** with the same name.
+- The **plugin** is the package directory containing `plugin.json`. An **extension** is a subprocess declared in the optional `extension:{}` field — plugins that only provide skills, keybinds, or commands do not need one.
 - Set `SYNAPS_DISABLE_PROJECT_PLUGINS=1` to disable project-local discovery entirely.
 
 ---
 
 ## The Manifest (`plugin.json`)
 
-Every extension requires a `plugin.json` manifest inside `.synaps-plugin/`.
+Every plugin requires a `plugin.json` manifest inside `.synaps-plugin/`. The `extension:{}` block within that manifest is **optional** — only include it if your plugin needs to hook into runtime events as a subprocess.
 
 ```json
 {
@@ -70,7 +71,7 @@ Every extension requires a `plugin.json` manifest inside `.synaps-plugin/`.
 
 | Field | Required | Description |
 |---|---|---|
-| `name` | ✅ | Unique extension identifier |
+| `name` | ✅ | Unique plugin identifier |
 | `version` | ✅ | Semver string |
 | `description` | — | Human-readable summary |
 | `extension.command` | ✅ | Executable used to spawn the process |
@@ -80,15 +81,15 @@ Every extension requires a `plugin.json` manifest inside `.synaps-plugin/`.
 
 ---
 
-## Installing Extensions
+## Installing Plugins
 
 ```bash
-# From a git repository
+# Clone a plugin from a git repository
 git clone https://github.com/example/my-extension ~/.synaps-cli/plugins/my-extension
 
-# Manually
+# Manually scaffold a plugin
 mkdir -p ~/.synaps-cli/plugins/my-extension/.synaps-plugin
-# Then create plugin.json and your extension entry point
+# Then create plugin.json (required) and, if providing hooks, your extension entry point
 ```
 
 ---
@@ -100,7 +101,7 @@ mkdir -p ~/.synaps-cli/plugins/my-extension/.synaps-plugin
 | `/extensions` | List all loaded extensions in the TUI |
 | `/plugins` | Open the plugin management modal |
 
-To disable extensions at startup:
+To disable extension hook processes at startup (skills, commands, and keybinds from plugins are still loaded):
 
 ```bash
 synaps --no-extensions

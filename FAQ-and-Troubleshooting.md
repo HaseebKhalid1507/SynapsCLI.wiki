@@ -151,7 +151,7 @@ export GROQ_API_KEY="gsk_..."          # Alternative provider
 
 ### Extensions not loading
 
-**Symptom:** Expected extension behavior is absent with no visible error.
+**Symptom:** Expected extension hook behavior is absent with no visible error.
 
 **Fix:**
 
@@ -165,7 +165,7 @@ export GROQ_API_KEY="gsk_..."          # Alternative provider
    ```bash
    SYNAPS_EXTENSIONS_TRACE=1 synaps
    ```
-5. Confirm you did not launch with `--no-extensions`
+5. Confirm you did not launch with `--no-extensions` (note: this disables extension hook processes only — plugin-provided skills, keybinds, and commands still load)
 
 ---
 
