@@ -6,16 +6,27 @@ SynapsCLI is free. You pay for model provider API usage.
 
 | Model | Input (per 1M tokens) | Output (per 1M tokens) |
 |---|---|---|
+| Claude Fable | $10.00 | $50.00 |
 | Claude Opus | $5.00 | $25.00 |
 | Claude Sonnet | $3.00 | $15.00 |
 | Claude Haiku | $1.00 | $5.00 |
+
+Unknown models fall back to Sonnet pricing for cost display purposes.
 
 ### Cache Pricing
 
 SynapsCLI's prompt caching saves significant cost:
 
 - **Cache reads:** 10% of input price (90% discount on cached tokens)
-- **Cache writes:** 125% of input price (one-time cost, 5-minute TTL)
+- **Cache writes (5-minute TTL, default):** 125% of input price (one-time cost)
+- **Cache writes (1-hour TTL, opt-in):** 200% of input price
+
+The cache TTL is configurable via the `cache_ttl` config key (`5m` default /
+`1h` / `hybrid`). If more than 5 minutes pass between turns, the default cache
+expires and every turn pays full input price — sparse or long-running sessions
+can opt into `1h` (cache survives gaps up to an hour) or `hybrid` (1h on the
+rarely-rewritten tools/system prefix, cheap 5m writes on the per-turn message
+tail). Anthropic models only. See the [Config Reference](Config-Reference).
 
 With SynapsCLI's 90% cache hit rate, most of your context is served at the discounted cache-read rate.
 
@@ -100,7 +111,7 @@ Use expensive models only when needed:
 
 ## Budget Control (Watcher Mode)
 
-For autonomous agents, set hard limits in your config:
+For autonomous agents running under the watcher supervisor, set hard limits in the agent's `~/.synaps-cli/watcher/{name}/config.toml`:
 
 ```toml
 [limits]
@@ -108,7 +119,7 @@ max_session_cost_usd = 1.0
 max_daily_cost_usd = 10.0
 ```
 
-The agent is forced to exit when either limit is hit.
+The agent is forced to exit when either limit is hit. These are **watcher-agent config keys** — they do not belong in `~/.synaps-cli/config`. See [Watcher (Supervisor)](Watcher-(Supervisor)) for the full `config.toml` reference.
 
 ---
 

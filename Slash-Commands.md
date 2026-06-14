@@ -8,20 +8,21 @@ Slash commands are the primary control interface inside a SynapsCLI TUI session.
 
 | Command | Description |
 |---|---|
-| `/clear` | Clear the current conversation display |
+| `/clear` | Clear the current conversation display and start a new session |
 | `/compact [instructions]` | Summarize conversation history and start a new session with that summary as context; optional custom instructions for the compaction summary |
+| `/context [200k\|1m\|auto]` | Show or set the active context window size; persists to config |
 | `/chain [subcommand]` | Show compaction chain history, or manage named chain bookmarks with subcommands |
 | `/chain name <name>` | Create or update a named chain bookmark |
 | `/chain list` | List all named chains (alias: `/chain ls`) |
 | `/chain unname <name>` | Delete a named chain bookmark (alias: `/chain rm <name>`) |
-| `/model [id]` | Switch the active model immediately |
-| `/models` | Open the interactive model picker |
-| `/system [prompt]` | View or set the system prompt (literal string only at runtime; file loading is startup-only) |
-| `/thinking [level]` | Set thinking depth: `low` `medium` `high` `xhigh` `adaptive` |
+| `/model [id]` | Switch the active model; persists to config when an ID is given. No argument opens the interactive model picker |
+| `/models` | Alias for `/model` with no argument — opens the interactive model picker |
+| `/system [prompt\|save\|show]` | View (`show`), set (inline string), or save (`save`) the system prompt |
+| `/thinking [level]` | Set thinking depth: `low` `medium` `high` `xhigh` `adaptive`; persists to config |
 | `/sessions` | List recent sessions |
-| `/resume` | Resume a previous session |
-| `/saveas [name]` | Name the current session for easy resumption |
-| `/theme [name]` | Switch UI theme |
+| `/resume <name_or_id>` | Resume a previous session by name, chain, or partial ID |
+| `/saveas [name]` | Name the current session for easy resumption (no arg clears the name) |
+| `/theme [name]` | Switch UI theme immediately (also persists to config) |
 | `/settings` | Open the settings modal |
 | `/plugins` | Open the plugin management modal |
 | `/plugins reload` | Force-reload all plugins without restarting |
@@ -34,9 +35,10 @@ Slash commands are the primary control interface inside a SynapsCLI TUI session.
 | `/extensions audit [N]` | Show last N audit log entries |
 | `/extensions memory namespaces` | List memory namespaces |
 | `/extensions memory recent <ns> [N]` | Show recent memory records in a namespace |
+| `/stats` | Show per-session token and cost receipt with cache breakdown |
 | `/status` | Show account usage and token counts |
 | `/ping` | Parallel latency check across all configured providers |
-| `/keybinds` | Show active keybindings |
+| `/keybinds` | Show active plugin and user keybindings |
 | `/sidecar` | Toggle the sidecar panel (alias: `/sidecar toggle`) |
 | `/sidecar status` | Show sidecar subsystem status |
 | `/sidecar <plugin-id> toggle` | Toggle a specific plugin's sidecar panel |
@@ -63,7 +65,7 @@ Most commands require the current AI response to finish streaming before they ex
 
 ### `/model`
 
-Switches the active model. Takes effect for the next message sent.
+Switches the active model and **persists the change to config** — the next session starts with the same model. Takes effect for the next message sent.
 
 ```
 /model claude-opus-4-7                   # Anthropic Opus
@@ -71,9 +73,11 @@ Switches the active model. Takes effect for the next message sent.
 /model nvidia/meta/llama-3.3-70b        # NVIDIA (nested slash in model ID)
 ```
 
+With no argument, opens the interactive model picker (same as `/models`).
+
 ### `/thinking`
 
-Controls reasoning depth for models that support extended thinking.
+Controls reasoning depth for models that support extended thinking. **Persists to config.**
 
 ```
 /thinking low        # Minimal reasoning overhead
@@ -81,6 +85,19 @@ Controls reasoning depth for models that support extended thinking.
 /thinking high
 /thinking xhigh      # Maximum reasoning depth
 /thinking adaptive   # Let the model decide
+```
+
+With no argument, shows the current thinking level and budget.
+
+### `/context`
+
+Inspects or sets the active context window size. **Persists to config.**
+
+```
+/context           # Show current context window size
+/context 200k      # 200 K-token window (default)
+/context 1m        # 1 M-token window (supported Claude models only)
+/context auto      # Let the model decide
 ```
 
 ### `/compact`
@@ -126,8 +143,10 @@ synaps --continue my-project
 ### `/system`
 
 ```
-/system                               # View the current system prompt
+/system                               # Show usage hint
+/system show                          # View the current system prompt
 /system You are a Rust expert         # Set an inline system prompt (literal string)
+/system save                          # Save the current system prompt to ~/.synaps-cli/system_prompt
 ```
 
 > **Note:** At runtime `/system` only accepts a literal string — it does **not** load files. To load a system prompt from a file, pass it at startup: `synaps -s ./prompts/rust-expert.md`.
@@ -143,6 +162,14 @@ Opens an interactive modal covering:
 - Additional options
 
 **Navigation:** Arrow keys to move · Enter to select · Esc to close
+
+### `/stats`
+
+Prints a per-session token and cost receipt, broken down by input, output, cache reads, and cache writes.
+
+```
+/stats
+```
 
 ### `/ping`
 

@@ -163,18 +163,38 @@ synaps rpc --model claude-3-5-sonnet              # Use a specific model
 synaps rpc --profile work                         # Use named profile
 synaps rpc --system "You are a triage bot"        # System prompt
 synaps rpc --continue last-incident               # Resume a session
-synaps rpc --no-extensions                        # Disable all extensions
 ```
 
 | Flag | Short | Description |
 |------|-------|-------------|
 | `--model <MODEL>` | `-m` | Model to use for this session |
 | `--profile <PROFILE>` | — | Use a named profile |
-| `--system <PROMPT_OR_FILE>` | — | System prompt: inline string or path to a `.md` file |
+| `--system <PROMPT_OR_FILE>` | `-s` | System prompt: inline string or path to a `.md` file |
 | `--continue [NAME_OR_ID]` | — | Resume a previous session |
-| `--no-extensions` | — | Disable all extensions for this session |
 
 Protocol version 1. Designed for bridge integrations such as Slack and Discord bots.
+
+---
+
+### `synaps completions`
+
+Generate shell completion scripts.
+
+```bash
+synaps completions bash    # Bash completions
+synaps completions zsh     # Zsh completions
+synaps completions fish    # Fish completions
+synaps completions elvish  # Elvish completions
+synaps completions powershell
+```
+
+Output the script and source it from your shell profile. Example for zsh:
+
+```bash
+synaps completions zsh > ~/.zsh/completions/_synaps
+```
+
+Supported shells: `bash`, `zsh`, `fish`, `elvish`, `powershell`.
 
 ---
 

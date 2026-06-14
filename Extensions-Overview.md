@@ -25,6 +25,8 @@ Extensions are external processes that hook into SynapsCLI's runtime to observe,
 5. When a hook fires, the runtime calls the extension and waits for a response.
 6. If an extension crashes, the runtime **fails open** — the event proceeds normally.
 
+Extension loading, the hook bus, and permission enforcement live in `crates/agent-engine/src/extensions/` (`synaps-engine` crate).
+
 ---
 
 ## Plugin Directory Structure

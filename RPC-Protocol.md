@@ -37,7 +37,7 @@ Immediately on startup the child emits a `ready` event:
 
 ## Commands — Parent → Child
 
-Each command carries a caller-assigned `id` (string or number) used to correlate responses. The `shutdown` command has no `id`.
+Each command carries a caller-assigned `id` (string) used to correlate responses. The `shutdown` command has no `id`. The `tools_list` command accepts an optional `id`.
 
 | Type | Fields | Description |
 |------|--------|-------------|
@@ -51,6 +51,7 @@ Each command carries a caller-assigned `id` (string or number) used to correlate
 | `abort` | `id` | Cancel the current in-flight stream |
 | `get_session_stats` | `id` | Retrieve token and cost usage |
 | `get_state` | `id` | Return current agent state |
+| `tools_list` | `id?` | Enumerate all tools registered in this session |
 | `shutdown` | — | Flush state to disk and exit cleanly |
 
 ### Example — sending a prompt
@@ -83,6 +84,10 @@ The child emits a stream of events during and between turns. Command replies are
 {"type":"message_update","event":{"type":"text_delta","delta":"the summary."}}
 {"type":"agent_end","usage":{"input_tokens":412,"output_tokens":38,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}
 ```
+
+The `usage` object may also carry optional `cache_creation_5m` /
+`cache_creation_1h` fields (the cache-write split by TTL; omitted entirely
+when unknown). Source of truth: `crates/agent-core/src/core/rpc_protocol.rs` — `TurnUsage`.
 
 ### Example — command response
 

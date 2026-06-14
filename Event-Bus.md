@@ -44,7 +44,7 @@ External System
                       (Unix socket)          (processes inline)
 ```
 
-The inbox is per-session. Events are processed in order. If no session is running, the event is queued until one starts.
+The event bus implementation lives in `crates/agent-engine/src/events/` (`synaps-engine` crate). Core types (`Event`, `EventSource`, `EventContent`, `Severity`) are defined in `events/types.rs`; the priority queue in `events/queue.rs` places `Critical` events at the front and `High` events after existing criticals.
 
 ---
 

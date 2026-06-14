@@ -1,6 +1,6 @@
 # Tools
 
-SynapsCLI provides 13 built-in tools across two categories: **standard tools** (single call, single response) and **shell tools** (stateful PTY sessions). Tool availability varies by context — see the [availability matrix](#availability-matrix) at the bottom of this page.
+SynapsCLI provides **16 built-in tools** across three categories: **standard tools** (single call, single response), **shell tools** (stateful PTY sessions), and **subagent tools** (multi-agent orchestration). Two additional tools — `connect_mcp_server` and `load_skill` — are registered at engine boot when MCP servers or skills are configured. Tool availability varies by context — see the [availability matrix](#availability-matrix) at the bottom of this page.
 
 ---
 
@@ -13,7 +13,7 @@ Execute shell commands via `bash -c`.
 | Parameter | Type | Required | Default | Notes |
 |-----------|------|:--------:|---------|-------|
 | `command` | string | ✓ | — | Shell command to execute |
-| `timeout` | integer | | `30` | Seconds (default: 30 seconds; no maximum) |
+| `timeout` | integer | | `30` | Seconds; capped at `bash_max_timeout` (default: 300 s) |
 
 **Behavior:**
 - stdout and stderr are combined into a single stream
@@ -132,10 +132,66 @@ Dispatch a specialist AI agent. Blocks until the subagent completes.
 
 **Behavior:**
 - Either `agent` **or** `system_prompt` is required — not both
-- The subagent inherits the parent's tool set **minus** `subagent`, `connect_mcp_server`, and `load_skill`
+- The subagent inherits the parent's tool set **minus** `subagent`, `subagent_start`, `subagent_status`, `subagent_steer`, `subagent_collect`, `subagent_resume`, `connect_mcp_server`, and `load_skill`
 - **Not available to subagents** — recursion is not supported
 - On timeout, the subagent returns its **partial results** (not an error) — whatever output was collected up to that point
 - Subagent runs are logged to `~/.synaps-cli/logs/subagents/`
+
+---
+
+## Reactive Subagent Tools
+
+Non-blocking multi-agent orchestration. Dispatch a subagent to the background and interact with it while it runs.
+
+### `subagent_start`
+
+Dispatch a subagent in the background. Returns a `handle_id` immediately.
+
+| Parameter | Type | Required | Default | Notes |
+|-----------|------|:--------:|---------|-------|
+| `task` | string | ✓ | — | Instruction passed to the subagent |
+| `agent` | string | * | — | Loads `~/.synaps-cli/agents/{name}.md` as system prompt |
+| `system_prompt` | string | * | — | Inline system prompt (alternative to `agent`) |
+| `model` | string | | `claude-sonnet-4-6` | |
+| `timeout` | integer | | `300` | Seconds |
+
+### `subagent_status`
+
+Poll a running or finished subagent for its current state and partial output.
+
+| Parameter | Type | Required |
+|-----------|------|:--------:|
+| `handle_id` | string | ✓ |
+
+Returns: `status` (`running` / `finished` / `timed_out` / `failed`), last 500 chars of output, `elapsed_secs`, `tool_count`.
+
+### `subagent_steer`
+
+Inject a guidance message into a running subagent (appears as a user turn to the subagent).
+
+| Parameter | Type | Required |
+|-----------|------|:--------:|
+| `handle_id` | string | ✓ |
+| `message` | string | ✓ |
+
+### `subagent_collect`
+
+Non-blocking poll for the final result. Call repeatedly until `status` is not `"running"`.
+
+| Parameter | Type | Required |
+|-----------|------|:--------:|
+| `handle_id` | string | ✓ |
+
+### `subagent_resume`
+
+Resume a finished or timed-out subagent's conversation with new instructions. Returns a **new** `handle_id`; the original handle becomes inactive.
+
+| Parameter | Type | Required |
+|-----------|------|:--------:|
+| `handle_id` | string | ✓ |
+| `instructions` | string | ✓ |
+
+**Note:** All reactive subagent tools (`subagent_start`, `subagent_status`, `subagent_steer`, `subagent_collect`, `subagent_resume`) are **not available to subagents**.
 
 ---
 
@@ -198,6 +254,7 @@ Stateful interactive PTY sessions. Use these when a task requires persistent sta
 | `read`, `write`, `edit`, `grep`, `find`, `ls` | ✓ | ✓ | ✓ | ✓ |
 | `shell_start`, `shell_send`, `shell_end` | ✓ | ✓ | ✓ | ✓ |
 | `subagent` | ✓ | ✓ | ✓ | ✗ |
+| `subagent_start`, `subagent_status`, `subagent_steer`, `subagent_collect`, `subagent_resume` | ✓ | ✓ | ✓ | ✗ |
 | `connect_mcp_server` | ✓ | ✓ | ✓ | ✗ |
 | `load_skill` | ✓ | ✓ | ✓ | ✗ |
 | `watcher_exit` | ✗ | ✗ | ✓ | ✗ |

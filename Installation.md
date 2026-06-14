@@ -64,6 +64,8 @@ One-liner that auto-detects your platform and installs the correct binary.
 curl -sSL https://github.com/HaseebKhalid1507/SynapsCLI/releases/latest/download/synaps-installer.sh | sh
 ```
 
+> **Note:** The installer requires `xz` to decompress the binary. Install it first if missing (`apt install xz-utils` / `brew install xz`).
+
 The binary is placed in `~/.local/bin` by default. Make sure that directory is in your `PATH`:
 
 ```sh

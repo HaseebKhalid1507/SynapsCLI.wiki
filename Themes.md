@@ -33,10 +33,12 @@ SynapsCLI ships with 18 built-in themes and supports fully custom user-defined t
 
 Three ways to change your active theme:
 
-### In-session (instant preview)
+### In-session (instant, also persists)
 ```
 /theme neon-rain
 ```
+
+The theme applies immediately and is written to config — no restart needed.
 
 ### Config file (persistent)
 ```toml
@@ -48,7 +50,7 @@ theme = neon-rain
 /settings → Appearance → Theme
 ```
 
-> **Note:** Theme changes require a restart to fully apply. The theme is captured by long-lived render state at startup, so in-session `/theme` commands serve as previews only.
+> **Note:** Theme changes via `/theme` or `/settings` take effect in real time. The config is updated simultaneously, so the theme persists across restarts.
 
 ---
 
@@ -61,12 +63,13 @@ Place your theme file in:
 ~/.synaps-cli/themes/my-theme
 ```
 
-The filename is used as-is — there is **no automatic extension appending**. Reference it in config exactly as the file is named:
+**Name your theme files without extensions.** The loader joins the config value directly to `~/.synaps-cli/themes/` as a path component — no extension is added or stripped. The Settings picker (`/settings → Appearance → Theme`) uses `file_stem()` when listing files, so if your file is named `my-theme.toml`, the picker saves `my-theme` to config, but the loader then looks for `themes/my-theme` (not found). Stick to extension-free names to make both access paths work:
+
 ```
-theme = my-theme
+theme = my-theme        # works via /theme, /settings, and config
 ```
 
-If your file is named `my-theme.toml`, you must reference it as `theme = my-theme.toml`.
+If you use `/theme my-theme.toml` directly, it will match the file by raw name — but the Settings picker won't round-trip correctly. Extension-free is the safe default.
 
 ### Format
 
@@ -104,6 +107,6 @@ Themes apply globally across the entire TUI:
 
 ## Tips
 
-- Run `/theme <name>` to preview any theme without committing to a restart.
+- Run `/theme <name>` to switch themes live — the change applies immediately and persists to config.
 - When building extensions, test UI output against at least `default`, a light-adjacent theme (`ice`, `amber`), and a high-contrast theme (`neon-rain`, `phosphor`) to catch readability issues.
 - The `neon-rain` theme (crimson base, neon pink accent) is the project's intended signature look and is used in all official screenshots.

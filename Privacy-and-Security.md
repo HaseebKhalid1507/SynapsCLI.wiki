@@ -40,6 +40,8 @@ SynapsCLI is a local-first application. Understanding its data model helps you m
 
 **SynapsCLI sends NO telemetry, analytics, or usage data anywhere.** The only network traffic is to your chosen model provider.
 
+> **Local logging (opt-in):** The `telemetry` config key (`off` / `basic` / `full`, default `off`) enables *local-only* per-request logging to `~/.cache/synaps/api-log.jsonl` (mode 0600, rotated at 50 MB). This data never leaves your machine. `basic` records timing, token counts, and cost; `full` additionally records rate-limit headers and cache-diagnostic results. See [Config Reference](Config-Reference) for details.
+
 ## API Key Security
 
 - Config file permissions: `0600` (owner read/write only)

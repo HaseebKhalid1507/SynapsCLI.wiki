@@ -19,17 +19,26 @@ thinking = high
 | Key | Values | Default | Description |
 |-----|--------|---------|-------------|
 | `model` | Any model ID | claude-sonnet-4-6 | Default model |
-| `thinking` | low/medium/high/xhigh/adaptive | None (model default) | Thinking level |
+| `thinking` | low/medium/high/xhigh/adaptive/integer | None (off) | Extended thinking budget. Named levels: low=2048, medium=4096, high=16384, xhigh=32768 tokens. `adaptive` lets the model decide. |
+| `context_window` | 200k/1m/integer | None (model default) | Override auto-detected context window in tokens |
+| `compaction_model` | Model ID | claude-sonnet-4-6 | Model used for /compact summaries |
 | `theme` | Theme name | default | TUI theme |
-| `context_window` | 200k/1m/integer | None (model default) | Max context window |
 | `agent_name` | String | — | Display name in TUI header |
+| `identity` | String | — | System prompt preamble injected before all other system content |
 | `favorite_models` | Comma-sep model IDs | — | Pinned in model picker |
 
-### Compaction
+### Telemetry
 
 | Key | Values | Default | Description |
 |-----|--------|---------|-------------|
-| `compaction_model` | Model ID | claude-sonnet-4-6 | Model used for /compact summaries |
+| `telemetry` | off / basic / full | off | Local-only per-request API logging. `basic` records timing, token usage, and cost. `full` additionally records rate-limit headers and cache-diagnostics results. Writes one JSON record per API call to `~/.cache/synaps/api-log.jsonl` (mode 0600, rotated at 50 MB). Disabled by default — no data leaves your machine. |
+| `cache_diagnostics` | true / false | false | Opt into Anthropic's cache-diagnosis beta. Reports cache miss reasons in telemetry records (`full` level) and startup warnings. |
+
+### Caching
+
+| Key | Values | Default | Description |
+|-----|--------|---------|-------------|
+| `cache_ttl` | 5m / 1h / hybrid | 5m | Prompt-cache TTL strategy. `1h` keeps the cache warm across long gaps (writes cost 2.0× input vs 1.25× for 5m); `hybrid` uses 1h for the stable tools/system prefix and 5m for the per-turn message tail. Anthropic models only. See [Cost & Pricing](Cost-and-Pricing). |
 
 ### Tool Limits
 
@@ -85,12 +94,29 @@ The `provider.` prefix is stripped and the remainder is used as the key in the p
 | `keybind.{KEY}` | /command or "disabled" | `keybind.F5 = /compact` |
 | `sidecar_toggle_key` | Key name | F8 |
 
+### Bridge
+
+Optional best-effort mirroring of watcher heartbeats over a local UDS bridge daemon. All keys are off/unset by default.
+
+| Key | Values | Default | Description |
+|-----|--------|---------|-------------|
+| `bridge.uds_path` | Path | `~/.synaps-cli/bridge/control.sock` | Path to the bridge daemon's Unix domain socket |
+| `bridge.heartbeat_mirror` | true / false | false | Mirror every watcher heartbeat tick via a `heartbeat_emit` JSON-RPC call over the socket |
+| `bridge.heartbeat_timeout_ms` | Integer (ms) | — | Per-call timeout covering connect + write + read. Errors are logged at debug level only |
+
 ### Plugins
 
 | Key | Values | Description |
 |-----|--------|-------------|
-| `disabled_plugins` | Comma-sep names | Plugins to skip |
-| `disabled_skills` | Comma-sep names | Skills to skip |
+| `disabled_plugins` | Comma-sep names | Plugins to skip at load time |
+| `disabled_skills` | Comma-sep names | Skills to skip at load time |
+
+## Notes
+
+- The config file key for thinking budget is `thinking` (e.g. `thinking = high`), not `thinking_budget`.
+- `compaction_model` defaults to `claude-sonnet-4-6` when unset; set it explicitly to use a different model for `/compact`.
+- `telemetry` logging is entirely local — nothing is sent to Anthropic or any third party. See [Privacy & Security](Privacy-and-Security).
+- SynapsCLI uses **rustls** (not OpenSSL) for TLS — no system OpenSSL dependency required.
 
 ## File Locations
 
