@@ -12,6 +12,7 @@ Extensions are external processes that hook into SynapsCLI's runtime to observe,
 | **Block** | Prevent a tool call from proceeding (e.g., bash policy enforcement) |
 | **Confirm** | Require explicit user approval before a tool call executes |
 | **Modify** | Replace tool input before execution (e.g., sanitize paths) |
+| **Replace** | Rewrite tool _output_ before it enters conversation history (compression, redaction, summarization); requires `tools.transform_output` in addition to `tools.intercept` |
 | **Inject** | Prepend context into the system prompt before each LLM request |
 
 ---
@@ -133,7 +134,8 @@ SYNAPS_DISABLE_PROJECT_PLUGINS=1 synaps
 
 | Permission | Wire Format | Grants Access To |
 |---|---|---|
-| `ToolsIntercept` | `tools.intercept` | `before_tool_call`, `after_tool_call` hooks |
+| `ToolsIntercept` | `tools.intercept` | `before_tool_call`, `after_tool_call` hooks (observe, block, confirm, modify input) |
+| `ToolsTransformOutput` | `tools.transform_output` | Rewrite tool **output** via `after_tool_call` → `replace`; required _in addition to_ `tools.intercept` |
 | `LlmContent` | `privacy.llm_content` | Message content; `before_message`, `on_message_complete`, `on_compaction` hooks |
 | `SessionLifecycle` | `session.lifecycle` | `on_session_start`, `on_session_end` hooks |
 | `ToolsRegister` | `tools.register` | Registering custom tools during initialization |
@@ -157,6 +159,8 @@ SYNAPS_DISABLE_PROJECT_PLUGINS=1 synaps
 
 - **Bash policy enforcement** — block dangerous commands (`rm -rf /`, credential exfiltration, etc.)
 - **Audit logging** — record all tool calls for compliance or replay
+- **Output compression** — rewrite large tool output before it enters history so more context fits in the window
+- **Output redaction** — strip secrets or PII from tool output before the model sees it
 - **Context injection** — prepend timestamp, git branch, or system state before each message
 - **Cost control** — block expensive operations after a budget threshold is reached
 - **Security scanning** — inspect file writes for secrets or sensitive patterns

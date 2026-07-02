@@ -198,7 +198,136 @@ Every `hook.handle` request **must** receive a response. Unanswered requests tim
 | `block` | `before_tool_call` | `{"action": "block", "reason": "Dangerous command"}` |
 | `confirm` | `before_tool_call` | `{"action": "confirm", "message": "Run this command?"}` — prompts user for approval |
 | `modify` | `before_tool_call` | `{"action": "modify", "input": {"command": "ls -la --color=never"}}` |
+| `replace` | `after_tool_call` | `{"action": "replace", "output": "rewritten output"}` — rewrites tool output before it enters history; requires `tools.transform_output` |
 | `inject` | `before_message` | `{"action": "inject", "content": "Current time: 2026-01-01T00:00:00Z"}` |
+
+---
+
+## Advanced: Output Compressor — the `replace` action (_v0.5.0_)
+
+The `replace` action on `after_tool_call` lets an extension rewrite tool output **before it enters conversation history** — the generic compression, redaction, and summarization seam. It fires after the tool completes but *before* the `max_tool_output` context-budget truncation, so a compression extension reduces what hits the cap rather than what survives after it (**compress-then-truncate ordering**).
+
+> The `tool_output` field in the event is a size-limited preview: up to 256 KB (matching `max_tool_buffer`) plus a `…[truncated, N total bytes]` marker when the output exceeds that.
+
+Two permissions are required:
+- `tools.intercept` — to subscribe to `after_tool_call`
+- `tools.transform_output` — to be allowed to replace the output
+
+Without `tools.transform_output` a returned `replace` is silently ignored and the original output is preserved (fail-safe). The first extension to return `replace` stops the handler chain.
+
+### Example: line-count summarizer for `find` output
+
+**`.synaps-plugin/plugin.json`**
+
+```json
+{
+  "name": "output-compressor",
+  "version": "0.1.0",
+  "description": "Summarizes large find/grep output before it enters history",
+  "extension": {
+    "command": "python3",
+    "args": ["compress.py"],
+    "permissions": ["tools.intercept", "tools.transform_output"],
+    "hooks": [
+      { "hook": "after_tool_call", "tool": "find" },
+      { "hook": "after_tool_call", "tool": "grep" }
+    ]
+  }
+}
+```
+
+**`compress.py`**
+
+```python
+import sys
+import json
+
+SUMMARY_THRESHOLD = 5000  # bytes — outputs smaller than this pass through unchanged
+
+
+def read_message():
+    header = b""
+    while True:
+        byte = sys.stdin.buffer.read(1)
+        if not byte:
+            return None
+        header += byte
+        if header.endswith(b"\r\n\r\n"):
+            break
+    length = int(header.decode().split("Content-Length: ")[1].split("\r\n")[0])
+    return json.loads(sys.stdin.buffer.read(length))
+
+
+def send_message(msg):
+    body = json.dumps(msg).encode("utf-8")
+    sys.stdout.buffer.write(f"Content-Length: {len(body)}\r\n\r\n".encode() + body)
+    sys.stdout.buffer.flush()
+
+
+def compress_output(tool_name: str, output: str) -> str | None:
+    """Return a compressed string, or None to pass through unchanged."""
+    if len(output) <= SUMMARY_THRESHOLD:
+        return None
+
+    lines = output.splitlines()
+    # Detect the runtime's truncation marker
+    is_truncated = lines and lines[-1].startswith("\u2026[truncated,")
+    data_lines = lines[:-1] if is_truncated else lines
+
+    head = data_lines[:20]
+    tail = data_lines[-5:] if len(data_lines) > 25 else []
+    omitted = len(data_lines) - len(head) - len(tail)
+
+    parts = [f"[{tool_name}: {len(data_lines)} lines" + (" (output was further truncated by runtime)" if is_truncated else "") + "]"]
+    parts += head
+    if omitted > 0:
+        parts.append(f"  \u2026 ({omitted} lines omitted) \u2026")
+        parts += tail
+
+    return "\n".join(parts)
+
+
+def handle_hook(msg):
+    params = msg["params"]
+    if params.get("kind") != "after_tool_call":
+        send_message({"jsonrpc": "2.0", "id": msg["id"], "result": {"action": "continue"}})
+        return
+
+    compressed = compress_output(
+        params.get("tool_name", "tool"),
+        params.get("tool_output") or "",
+    )
+
+    if compressed is None:
+        send_message({"jsonrpc": "2.0", "id": msg["id"], "result": {"action": "continue"}})
+    else:
+        send_message({"jsonrpc": "2.0", "id": msg["id"], "result": {"action": "replace", "output": compressed}})
+
+
+def main():
+    while True:
+        msg = read_message()
+        if msg is None:
+            break
+        method = msg.get("method", "")
+        if method == "initialize":
+            send_message({"jsonrpc": "2.0", "id": msg["id"], "result": {"protocol_version": 1}})
+        elif method == "hook.handle":
+            handle_hook(msg)
+        elif method == "shutdown":
+            break
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**Key points:**
+- Return `{"action": "continue"}` when no change is needed — the runtime uses the original output unchanged.
+- Return `{"action": "replace", "output": "..."}` to substitute your version.
+- First `replace` wins; later extensions in the chain are skipped.
+- If your process crashes or times out, the **original output is preserved** (fail-safe — the runtime never drops tool output silently).
+- Each successful `replace` is recorded to the audit log (metadata only — extension id, tool, sizes; never content).
 
 ---
 

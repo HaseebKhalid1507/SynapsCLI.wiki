@@ -11,6 +11,7 @@ Extensions declare required permissions in their manifest. SynapsCLI validates t
 | Permission | Wire Format | Allows |
 |---|---|---|
 | `ToolsIntercept` | `tools.intercept` | Subscribe to `before_tool_call` and `after_tool_call` |
+| `ToolsTransformOutput` | `tools.transform_output` | Rewrite tool **output** via `after_tool_call` → `replace`. Required _in addition to_ `tools.intercept` — subscribing/observing is a weaker capability than silently rewriting what the model reads, so the two gates are intentionally separate |
 | `LlmContent` | `privacy.llm_content` | Subscribe to `before_message`, `on_message_complete`, `on_compaction`; receive message content |
 | `SessionLifecycle` | `session.lifecycle` | Subscribe to `on_session_start` and `on_session_end` |
 | `ToolsRegister` | `tools.register` | Register extension-provided tools during initialization |
@@ -35,7 +36,7 @@ Declaring a reserved permission fails validation immediately.
 | Hook | Permission | Tool Filter | Allowed Actions |
 |------|-----------|-------------|-----------------|
 | `before_tool_call` | `tools.intercept` | ✓ | continue, block, confirm, modify |
-| `after_tool_call` | `tools.intercept` | ✓ | continue |
+| `after_tool_call` | `tools.intercept` | ✓ | continue, **replace** |
 | `before_message` | `privacy.llm_content` | ✗ | continue, inject |
 | `on_message_complete` | `privacy.llm_content` | ✗ | continue |
 | `on_compaction` | `privacy.llm_content` | ✗ | continue |
@@ -82,6 +83,34 @@ Replace the tool input:
 ```
 First modifier wins (stops the handler chain).
 
+### `replace` (after_tool_call only) — _v0.5.0_
+
+Rewrite the tool **output** after execution, before it enters conversation history. Use this for compression, redaction, or summarization.
+
+```json
+{"action": "replace", "output": "compressed or redacted tool output"}
+```
+
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| `output` | string | yes | Replacement string; clamped to 1 MiB |
+
+**Two-key permission gate.** `replace` requires both `tools.intercept` (to subscribe to `after_tool_call`) **and** `tools.transform_output` (to be allowed to rewrite the output). A `replace` returned by an extension that holds only `tools.intercept` is silently ignored and the original output is preserved. Both permissions must appear in `extension.permissions`:
+
+```json
+"permissions": ["tools.intercept", "tools.transform_output"]
+```
+
+**Compress-then-truncate ordering.** `replace` fires _before_ the `max_tool_output` context-budget truncation. The extension sees the full buffered output (up to 256 KB — `max_tool_buffer`), decides what to keep, and then the runtime applies the final context cap to whatever the extension returns. This means a compression extension reduces what hits the cap, not what survives after it.
+
+**First-wins chain.** The first handler to return `replace` stops the chain — later extensions are skipped. This mirrors the `modify` behavior on `before_tool_call`.
+
+**Fail-safe.** A malformed `replace` (missing or non-string `output`), a crashed handler, or a timed-out handler all leave the original output untouched. A misbehaving extension can never silently drop tool output.
+
+**Audit trail.** Every successful `replace` is recorded to `extensions/intercept.jsonl` (metadata only: extension id, hook kind, tool name, observed byte count, replacement byte count — never content).
+
+**`is_error` flag.** Replacing the content of a failed tool call does **not** clear the `is_error` flag on that tool result.
+
 ### `inject` (before_message only)
 Prepend context before the message reaches the LLM:
 ```json
@@ -92,6 +121,7 @@ Multiple extensions can inject — all content is accumulated.
 ## Handler Chain Behavior
 
 - `block`, `confirm`, and `modify` **stop the chain** — no further extensions are called
+- `replace` **stops the chain** on `after_tool_call` — first transform wins
 - Extensions fire in registration order (plugin load order)
 - Put security policy extensions earlier in load order
 - `continue` and `inject` do NOT stop the chain
@@ -115,7 +145,7 @@ The `hook.handle` request delivers:
 
 | Hook | Populated Fields |
 |------|-----------------|
-| `after_tool_call` | `tool_output` — execution result, truncated to 32 KB (`MAX_HOOK_OUTPUT = 32 * 1024`) |
+| `after_tool_call` | `tool_output` — execution result; **size-limited preview**: up to 256 KB (`MAX_HOOK_OUTPUT = 256 * 1024`, matching `max_tool_buffer`) plus a `…[truncated, N total bytes]` marker when the output is larger |
 | `before_message` | `message` — user message content |
 | `on_message_complete` | `message` — assistant text; `data` includes `content_block_count`, `has_tool_use` |
 | `on_compaction` | `message` — summary text; `data` includes `old_session_id`, `new_session_id`, `message_count`, `source` |

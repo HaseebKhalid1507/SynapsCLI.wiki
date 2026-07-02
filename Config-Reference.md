@@ -48,7 +48,7 @@ thinking = high
 | `bash_max_timeout` | Integer (seconds) | 300 | Maximum allowed bash timeout |
 | `subagent_timeout` | Integer (seconds) | 300 | Seconds before a subagent is cancelled |
 | `api_retries` | Integer | 3 | Retries on transient API errors |
-| `max_tool_output` | Integer (bytes) | 30000 | Max bytes captured from tool output |
+| `max_tool_output` | Integer (chars) | 30000 | Maximum characters of tool output that enter conversation history. Applied **after** the `after_tool_call` extension hook fires (compress-then-truncate ordering), so a compression extension sees the full buffered output before this cap is applied. |
 
 ### Shell Sessions
 

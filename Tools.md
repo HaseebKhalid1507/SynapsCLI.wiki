@@ -18,7 +18,7 @@ Execute shell commands via `bash -c`.
 **Behavior:**
 - stdout and stderr are combined into a single stream
 - ANSI escape codes are stripped from output
-- Output is truncated at **30 KB**; streaming output to the TUI is capped at **16,384 bytes**
+- Output is buffered up to **256 KB** (`max_tool_buffer`) internally, then capped at **30,000 chars** (`max_tool_output`) before entering conversation history. The cap is applied _after_ any `after_tool_call` extension hook fires, so a compression extension sees the full buffered output before the history cap kicks in. Streaming output to the TUI is capped at **16,384 bytes**
 - Process is killed (SIGKILL) when `timeout` is exceeded; a non-zero exit code returns an error (not just output)
 - `sudo` password prompts are intercepted — the user is prompted securely in the TUI and the password is never shown to the model; passwords appearing in output are replaced with `[redacted]`
 
